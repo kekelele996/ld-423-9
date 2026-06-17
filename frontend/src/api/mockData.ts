@@ -7,13 +7,13 @@ export const sampleDataset: Dataset = {
   description: '不同培养条件下的 OD600 和产物表达量。',
   sourceFileName: 'cell-growth-demo.csv',
   importedAt: new Date().toISOString(),
-  rowCount: 8,
+  rowCount: 10,
   columnCount: 5,
   columns: [
-    { name: 'day', type: DataType.Number },
-    { name: 'temperature', type: DataType.Number },
-    { name: 'od600', type: DataType.Number },
-    { name: 'yield', type: DataType.Number },
+    { name: 'day', type: DataType.Number, normalRange: { min: 0, max: 10 } },
+    { name: 'temperature', type: DataType.Number, normalRange: { min: 20, max: 42 } },
+    { name: 'od600', type: DataType.Number, normalRange: { min: 0, max: 2.0 } },
+    { name: 'yield', type: DataType.Number, normalRange: { min: 0, max: 10 } },
     { name: 'group', type: DataType.String },
   ],
   tags: ['demo', 'cell'],
@@ -26,6 +26,8 @@ export const sampleDataset: Dataset = {
     { day: 2, temperature: 37, od600: 0.69, yield: 4.8, group: 'B' },
     { day: 3, temperature: 37, od600: 1.18, yield: 7.2, group: 'B' },
     { day: 4, temperature: 37, od600: 1.47, yield: 7.9, group: 'B' },
+    { day: 5, temperature: 55, od600: 5.32, yield: 14.7, group: 'A' },
+    { day: 5, temperature: 37, od600: 1.62, yield: -2.3, group: 'B' },
   ],
 };
 

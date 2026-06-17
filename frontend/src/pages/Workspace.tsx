@@ -14,6 +14,7 @@ export const Workspace = () => {
   const addDataset = useDatasetStore((state) => state.addDataset);
   const selectDataset = useDatasetStore((state) => state.selectDataset);
   const updateColumnType = useDatasetStore((state) => state.updateColumnType);
+  const setColumnRange = useDatasetStore((state) => state.setColumnRange);
   const dataset = datasets.find((candidate) => candidate.id === selectedDatasetId);
 
   useEffect(() => {
@@ -55,13 +56,46 @@ export const Workspace = () => {
           <section className="data-panel">
             <div className="column-editor">
               {dataset.columns.map((column) => (
-                <label key={column.name}>
-                  <span>{column.name}</span>
+                <label key={column.name} className="column-item">
+                  <span className="column-name">{column.name}</span>
                   <select value={column.type} onChange={(event) => updateColumnType(dataset.id, column.name, event.target.value as DataType)}>
                     {Object.values(DataType).map((type) => (
                       <option key={type} value={type}>{type}</option>
                     ))}
                   </select>
+                  {column.type === DataType.Number && (
+                    <div className="range-row">
+                      <span className="range-label">正常范围</span>
+                      <input
+                        type="number"
+                        placeholder="最小"
+                        value={column.normalRange?.min ?? ''}
+                        onChange={(event) => {
+                          const min = event.target.value === '' ? undefined : Number(event.target.value);
+                          setColumnRange(dataset.id, column.name, min !== undefined ? { min, max: column.normalRange?.max ?? Infinity } : undefined);
+                        }}
+                      />
+                      <span className="range-sep">~</span>
+                      <input
+                        type="number"
+                        placeholder="最大"
+                        value={column.normalRange?.max ?? ''}
+                        onChange={(event) => {
+                          const max = event.target.value === '' ? undefined : Number(event.target.value);
+                          setColumnRange(dataset.id, column.name, max !== undefined ? { min: column.normalRange?.min ?? -Infinity, max } : undefined);
+                        }}
+                      />
+                      {column.normalRange && (
+                        <button
+                          type="button"
+                          className="range-clear"
+                          onClick={() => setColumnRange(dataset.id, column.name, undefined)}
+                        >
+                          清除
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </label>
               ))}
             </div>

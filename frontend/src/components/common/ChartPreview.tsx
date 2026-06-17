@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as echarts from 'echarts';
-import { ChartConfig, ChartType, Dataset, DatasetRow } from '../../types';
+import { ChartConfig, ChartType, ColumnDefinition, Dataset, DatasetRow } from '../../types';
 import { getPalette } from '../../utils/colorSchemes';
 import { useThemeStore } from '../../stores/themeStore';
 
@@ -12,6 +12,13 @@ interface ChartPreviewProps {
 
 const valueOf = (row: DatasetRow, field: string) => row[field] ?? '';
 
+const isRowAnomalous = (row: DatasetRow, columns: ColumnDefinition[]) =>
+  columns.some((col) => {
+    if (col.type !== 'Number' || !col.normalRange) return false;
+    const val = row[col.name];
+    return typeof val === 'number' && (val < col.normalRange.min || val > col.normalRange.max);
+  });
+
 export const ChartPreview = ({ dataset, config, compact }: ChartPreviewProps) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const mode = useThemeStore((state) => state.mode);
@@ -19,7 +26,7 @@ export const ChartPreview = ({ dataset, config, compact }: ChartPreviewProps) =>
   const option = useMemo(() => {
     if (!dataset || !config) return undefined;
     const palette = getPalette(config.colorScheme);
-    const rows = dataset.data.slice(0, compact ? 20 : 200);
+    const rows = dataset.data.filter((row) => !isRowAnomalous(row, dataset.columns)).slice(0, compact ? 20 : 200);
     const isPie = config.type === ChartType.Pie;
     const seriesType = config.type === ChartType.Bar ? 'bar' : config.type === ChartType.Line ? 'line' : config.type === ChartType.Pie ? 'pie' : 'scatter';
     return {

@@ -1,8 +1,14 @@
 import { DataType } from './enums';
 
+export interface NormalRange {
+  min: number;
+  max: number;
+}
+
 export interface ColumnDefinition {
   name: string;
   type: DataType;
+  normalRange?: NormalRange;
 }
 
 export type DatasetRow = Record<string, string | number | boolean | null>;

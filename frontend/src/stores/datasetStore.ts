@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Dataset } from '../types';
+import { Dataset, NormalRange } from '../types';
 import { sampleDataset } from '../api/mockData';
 import { db } from '../utils/db';
 
@@ -10,6 +10,7 @@ interface DatasetState {
   addDataset: (dataset: Dataset) => Promise<void>;
   selectDataset: (datasetId: string) => void;
   updateColumnType: (datasetId: string, columnName: string, type: Dataset['columns'][number]['type']) => Promise<void>;
+  setColumnRange: (datasetId: string, columnName: string, range: NormalRange | undefined) => Promise<void>;
 }
 
 export const useDatasetStore = create<DatasetState>((set, get) => ({
@@ -32,6 +33,16 @@ export const useDatasetStore = create<DatasetState>((set, get) => ({
     const datasets = get().datasets.map((dataset) =>
       dataset.id === datasetId
         ? { ...dataset, columns: dataset.columns.map((column) => (column.name === columnName ? { ...column, type } : column)) }
+        : dataset,
+    );
+    const updated = datasets.find((dataset) => dataset.id === datasetId);
+    if (updated) await db.datasets.put(updated);
+    set({ datasets });
+  },
+  setColumnRange: async (datasetId, columnName, range) => {
+    const datasets = get().datasets.map((dataset) =>
+      dataset.id === datasetId
+        ? { ...dataset, columns: dataset.columns.map((column) => (column.name === columnName ? { ...column, normalRange: range } : column)) }
         : dataset,
     );
     const updated = datasets.find((dataset) => dataset.id === datasetId);

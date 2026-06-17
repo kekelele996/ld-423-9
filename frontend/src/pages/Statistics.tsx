@@ -3,7 +3,7 @@ import { DataGrid } from '../components/common/DataGrid';
 import { FieldSelector } from '../components/common/FieldSelector';
 import { StatCard } from '../components/common/StatCard';
 import { useDatasetStore } from '../stores/datasetStore';
-import { calculateStatSummary, correlation } from '../utils/statistics';
+import { calculateStatSummary, correlation, filterAnomalousRows } from '../utils/statistics';
 import { DataType } from '../types';
 
 export const Statistics = () => {
@@ -11,11 +11,13 @@ export const Statistics = () => {
   const dataset = datasets[0];
   const numericColumns = dataset.columns.filter((column) => column.type === 'Number');
   const [field, setField] = useState(numericColumns[0]?.name ?? '');
-  const summary = useMemo(() => calculateStatSummary(dataset.id, dataset.data, field), [dataset, field]);
+  const summary = useMemo(() => calculateStatSummary(dataset.id, dataset.data, field, dataset.columns), [dataset, field]);
+  const cleanData = useMemo(() => filterAnomalousRows(dataset.data, dataset.columns), [dataset]);
   const matrixRows = numericColumns.map((column) => ({
     field: column.name,
-    ...Object.fromEntries(numericColumns.map((other) => [other.name, Number(correlation(dataset.data, column.name, other.name).toFixed(3))])),
+    ...Object.fromEntries(numericColumns.map((other) => [other.name, Number(correlation(cleanData, column.name, other.name).toFixed(3))])),
   }));
+  const hasRanges = dataset.columns.some((col) => col.normalRange);
 
   return (
     <main className="page">
@@ -26,6 +28,7 @@ export const Statistics = () => {
         </div>
         <FieldSelector label="分析字段" columns={dataset.columns} value={field} numericOnly onChange={setField} />
       </section>
+      {hasRanges && <div className="info-box">已启用正常范围过滤，异常值已从统计中排除</div>}
       <section className="stats-grid">
         <StatCard label="均值" value={summary.mean} />
         <StatCard label="中位数" value={summary.median} />

@@ -1,7 +1,16 @@
-import { DatasetRow, StatSummary } from '../types';
+import { ColumnDefinition, DatasetRow, StatSummary } from '../types';
 
 const toNumbers = (rows: DatasetRow[], field: string) =>
   rows.map((row) => row[field]).filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+
+export const filterAnomalousRows = (rows: DatasetRow[], columns: ColumnDefinition[]) =>
+  rows.filter((row) =>
+    !columns.some((col) => {
+      if (col.type !== 'Number' || !col.normalRange) return false;
+      const val = row[col.name];
+      return typeof val === 'number' && (val < col.normalRange.min || val > col.normalRange.max);
+    }),
+  );
 
 export const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
@@ -20,9 +29,10 @@ export const standardDeviation = (values: number[]) => {
   return Math.sqrt(values.reduce((sum, value) => sum + (value - avg) ** 2, 0) / (values.length - 1));
 };
 
-export const calculateStatSummary = (datasetId: string, rows: DatasetRow[], fieldName: string): StatSummary => {
-  const values = toNumbers(rows, fieldName);
-  const nullCount = rows.filter((row) => row[fieldName] === null || row[fieldName] === undefined || row[fieldName] === '').length;
+export const calculateStatSummary = (datasetId: string, rows: DatasetRow[], fieldName: string, columns?: ColumnDefinition[]): StatSummary => {
+  const cleanRows = columns ? filterAnomalousRows(rows, columns) : rows;
+  const values = toNumbers(cleanRows, fieldName);
+  const nullCount = cleanRows.filter((row) => row[fieldName] === null || row[fieldName] === undefined || row[fieldName] === '').length;
   if (values.length === 0) {
     return { datasetId, fieldName, mean: 0, median: 0, standardDeviation: 0, min: 0, max: 0, quartiles: { q1: 0, q2: 0, q3: 0 }, nullCount };
   }
@@ -43,8 +53,9 @@ export const calculateStatSummary = (datasetId: string, rows: DatasetRow[], fiel
   };
 };
 
-export const correlation = (rows: DatasetRow[], xField: string, yField: string) => {
-  const pairs = rows
+export const correlation = (rows: DatasetRow[], xField: string, yField: string, columns?: ColumnDefinition[]) => {
+  const cleanRows = columns ? filterAnomalousRows(rows, columns) : rows;
+  const pairs = cleanRows
     .map((row) => [row[xField], row[yField]])
     .filter((pair): pair is [number, number] => typeof pair[0] === 'number' && typeof pair[1] === 'number');
   if (pairs.length < 2) return 0;
